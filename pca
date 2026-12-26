@@ -40,7 +40,8 @@ DEBUG=${DEBUG:-0}
 function die {
 	local _rc=${1:?1}; shift;
 	local _out=$*
-	${RM} -rf /tmp/$NAME-temp.*
+	# only this run's files: $$ is the same in subshells
+	${RM} -rf /tmp/$NAME-temp.$$.*
 	if [ ! -z "$_out" ]; then
 		echo "$_out"
 	fi
@@ -50,7 +51,7 @@ function die {
 function newtmpd {
 	local _failmsg=$*
 	local _tf
-	_tf=`${MKTEMP} -d -q /tmp/$NAME-temp.XXXXXXXX`
+	_tf=`${MKTEMP} -d -q /tmp/$NAME-temp.$$.XXXXXXXX`
 	if [ $? -ne 0 ]; then
 		die 1 "$_failmsg"
 	fi
@@ -61,7 +62,7 @@ function newtmpd {
 function newtmp {
 	local _failmsg=$*
 	local _tf
-	_tf=`${MKTEMP} -q /tmp/$NAME-temp.XXXXXXXX`
+	_tf=`${MKTEMP} -q /tmp/$NAME-temp.$$.XXXXXXXX`
 	if [ $? -ne 0 ]; then
 		die 1 "$_failmsg"
 	fi
