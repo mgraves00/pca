@@ -9,3 +9,4 @@ TODO
 ca_regress
 dist/*
 *.orig
+*.patch
