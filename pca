@@ -1724,15 +1724,27 @@ function generate_chain {
 #	if [ -z "$_calist" ]; then
 #		die 1 "could not find any CA certs"
 #	fi
+	# Build in a private file, then rename: concurrent runs must not append to
+	# the same file, and readers must never see a partial chain.
+	local _tf
+	_tf=`${MKTEMP} -q "$CERTDIR/${ROOTCHAIN}.XXXXXXXX"`
+	if [ $? -ne 0 ]; then
+		echo "generate_chain: cannot create temp file in $CERTDIR" >&2
+		return 1
+	fi
 	for c in ${CHAIN}; do
 		[ $DEBUG -gt 0 ] && echo "generate_chain: $c" >&2
 		_cname=`list_certs "$c"`
 		if [ ! -z "${_cname}" ]; then
-			${CAT} $_cname >> $CERTDIR/${ROOTCHAIN}.new
+			${CAT} $_cname >> $_tf
 		fi
 	done
-	if [ -f $CERTDIR/${ROOTCHAIN}.new ]; then
-		${MV} $CERTDIR/${ROOTCHAIN}.new $CERTDIR/${ROOTCHAIN}
+	if [ -s $_tf ]; then
+		# mktemp creates 0600; the chain is public
+		${CHMOD} 644 $_tf
+		${MV} -f $_tf $CERTDIR/${ROOTCHAIN}
+	else
+		${RM} -f $_tf
 	fi
 	return 0
 }
