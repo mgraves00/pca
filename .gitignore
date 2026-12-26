@@ -8,3 +8,4 @@ TODO
 *.tar.gz
 ca_regress
 dist/*
+*.orig
