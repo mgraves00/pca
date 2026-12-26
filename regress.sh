@@ -89,6 +89,24 @@ runit 0 ${CMD} $TN create root -days 10 -bits ${CABITS} -or "testCA" -force
 runit 0 ${CMD} $TN show root
 testit "root-test2: subject= /O=testCA" ${CMD} $TN show root -subject
 
+# concurrent chain exports, with failing runs mixed in, must all match
+_ref=`mktemp $TMPNAM.XXXXXXX || die 1 "mktemp"`
+runit 0 ${CMD} $TN export cert -name root-$TN -file ${_ref} -overwrite -chain
+echo -n "Testing concurrent chain exports "
+for _r in 1 2 3 4 5; do
+	for _i in 1 2 3 4 5 6; do
+		${CMD} $TN export cert -name root-$TN -file ${_ref}.$_i -overwrite -chain >/dev/null 2>&1 &
+		${CMD} $TN export cert -name nonexistent -file ${_ref}.x$_i >/dev/null 2>&1 &
+	done
+	wait
+	for _i in 1 2 3 4 5 6; do
+		cmp -s ${_ref} ${_ref}.$_i || die 1 "Error: concurrent chain export differs"
+	done
+	rm -f ${_ref}.*
+done
+echo "Success"
+rm -f ${_ref}
+
 # create cert without a subject then sign it and add the subject
 _key=`mktemp $TMPNAM.XXXXXXX || die 1 "mktemp"`
 _csr=`mktemp $TMPNAM.XXXXXXX || die 1 "mktemp"`
